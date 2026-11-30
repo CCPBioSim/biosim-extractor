@@ -37,6 +37,7 @@ class UnitConverter:
             "angle": "degree",  # degree
             "charge": "e",  # atomic charge units
             "molecular_weight": "g/mol",  # grams per mol
+            "concentration": "M",  # Molar
             "information_storage": "GB",  # gigabytes
         }
 
@@ -123,6 +124,9 @@ class UnitConverter:
                 "g/mol": 1.0,
                 "amu": 1.0,
                 "Da": 1.0,
+            },
+            "concentration": {
+                "M": 1.0,
             },
             "information_storage": {
                 "GB": 1.0,
