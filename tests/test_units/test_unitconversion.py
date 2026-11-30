@@ -24,6 +24,11 @@ def test_temperature_conversion():
     assert uc.convert(300, "K", "temperature") == 300
 
 
+def test_concentration_conversion():
+    uc = UnitConverter()
+    assert uc.convert(1, "M", "concentration") == 1
+
+
 def test_is_standard_unit_and_needs_conversion():
     uc = UnitConverter()
     assert uc.is_standard_unit("nm")
@@ -35,6 +40,7 @@ def test_is_standard_unit_and_needs_conversion():
 def test_get_unit_type():
     uc = UnitConverter()
     assert uc.get_unit_type("nm") == "length"
+    assert uc.get_unit_type("M") == "concentration"
     assert uc.get_unit_type("kJ/mol") == "energy"
     assert uc.get_unit_type("foobar") is None
 
