@@ -69,14 +69,9 @@ def validate_metadata(result, biosimschema_path=None, strict=False):
 def validate_extracted(instance, schema_path):
     """Validate extracted MD simulation metadata against the biosim LinkML schema.
 
-    Uses a two-pass strategy to work around LinkML's JSON-Schema compiler not
-    supporting nested array (matrix) constraints:
-
-    1. Custom pass: checks every ``vector_value`` field for correct numeric types and
-       (for matrices) consistent row lengths.
-    2. LinkML pass: matrix ``vector_value`` fields are stripped and the remainder is
-       validated with linkml.validator.validate, which enforces types, enums,
-       required fields, and cardinality on flat vectors.
+    A custom pass checks numeric values and consistent matrix row lengths. LinkML
+    validates the complete instance, including schema-defined array dimensions,
+    types, enums, required fields, and cardinality.
 
     The working directory is temporarily changed to the directory containing
     schema_path so that relative $import paths inside the schema resolve correctly.
@@ -101,15 +96,9 @@ def validate_extracted(instance, schema_path):
         if error not in errors:
             errors.append(error)
 
-    for error in _validate_all_vector_values(instance):
-        if error not in errors:
-            errors.append(error)
-
-    stripped = _strip_all_matrix_vector_values(instance)
-
     if schema_path.startswith("http"):
         # SchemaView resolves relative imports from the base URL — no chdir needed
-        report = validate(stripped, schema_path, "SimulationMetadata")
+        report = validate(instance, schema_path, "SimulationMetadata")
         for r in report.results:
             errors.append(r.message)
             # sub-errors hidden by anyOf/oneOf collapsing
@@ -118,7 +107,7 @@ def validate_extracted(instance, schema_path):
         orig_dir = os.getcwd()
         os.chdir(os.path.dirname(os.path.abspath(schema_path)))
         try:
-            report = validate(stripped, schema_path, "SimulationMetadata")
+            report = validate(instance, schema_path, "SimulationMetadata")
             for r in report.results:
                 errors.append(r.message)
                 # sub-errors hidden by anyOf/oneOf collapsing
@@ -210,36 +199,3 @@ def _validate_vector_value(vv, path):
             return f"{path}: contains non-numeric values"
 
     return None
-
-
-def _strip_all_matrix_vector_values(instance):
-    """Recursively remove ``vector_value`` fields whose value is a nested list (matrix).
-
-    The LinkML JSON-Schema validator cannot validate nested arrays — matrix classes
-    compile ``vector_value`` to an unconstrained string array, causing false-positive
-    type errors. Matrices are validated separately by _validate_all_vector_values.
-
-    Args:
-        instance: The metadata dict to strip.
-
-    Returns:
-        dict: A shallow-copied dict with matrix ``vector_value`` fields removed.
-    """
-    if not isinstance(instance, dict):
-        return instance
-    result = {}
-    for key, value in instance.items():
-        if (
-            key == "vector_value"
-            and isinstance(value, list)
-            and value
-            and isinstance(value[0], list)
-        ):
-            continue  # drop nested array
-        elif isinstance(value, dict):
-            result[key] = _strip_all_matrix_vector_values(value)
-        elif isinstance(value, list):
-            result[key] = [_strip_all_matrix_vector_values(i) for i in value]
-        else:
-            result[key] = value
-    return result

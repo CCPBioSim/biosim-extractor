@@ -24,6 +24,10 @@ Using an explicit biosim schema file for validation:
      --logfile md.log \
      --output metadata.json
 
+Matrix values are validated against the dimensions declared in the schema. For
+example, pressure and compressibility matrices must have three rows of three
+numbers each.
+
 Using fetched schema bundle (no local schema paths required):
 
 .. code-block:: bash
