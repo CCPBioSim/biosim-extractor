@@ -69,10 +69,51 @@ def test__validate_all_vector_values_flat_and_matrix():
     assert any("non-numeric" in e for e in errs)
 
 
-def test__strip_all_matrix_vector_values():
-    # Should remove matrix vector_value, keep flat
-    d = {"foo": {"vector_value": [[1, 2], [3, 4]], "bar": {"vector_value": [1, 2, 3]}}}
-    stripped = vs._strip_all_matrix_vector_values(d)
-    assert "vector_value" not in stripped["foo"]
-    assert "vector_value" in stripped["foo"]["bar"]
-    assert stripped["foo"]["bar"]["vector_value"] == [1, 2, 3]
+@pytest.mark.parametrize(
+    ("value", "valid"),
+    [
+        ([[1, 2, 3], [4, 5, 6], [7, 8, 9]], True),
+        ([[1, 2], [3, 4]], False),
+        ([[1, 2, 3], [4, 5, 6]], False),
+        ([[1, 2, 3], [4, 5], [7, 8, 9]], False),
+        ([1, 2, 3], False),
+        ([], False),
+    ],
+)
+def test_validate_extracted_checks_matrix_shape(tmp_path, value, valid):
+    schema = tmp_path / "schema.yaml"
+    schema.write_text(
+        """
+id: https://example.org/test
+name: test
+imports:
+  - linkml:types
+prefixes:
+  linkml: https://w3id.org/linkml/
+  test: https://example.org/test/
+default_prefix: test
+classes:
+  SimulationMetadata:
+    tree_root: true
+    attributes:
+      pressure:
+        range: MatrixPressureQuantity
+  MatrixPressureQuantity:
+    attributes:
+      vector_value:
+        range: float
+        array:
+          dimensions:
+            - exact_cardinality: 3
+            - exact_cardinality: 3
+      value_unit:
+        range: string
+        required: true
+""",
+        encoding="utf-8",
+    )
+    instance = {"pressure": {"vector_value": value, "value_unit": "bar"}}
+
+    errors = vs.validate_extracted(instance, str(schema))
+
+    assert bool(errors) is not valid
