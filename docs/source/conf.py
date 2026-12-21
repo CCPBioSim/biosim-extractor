@@ -6,6 +6,7 @@
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
+# import importlib.metadata
 
 project = "biosim-extractor"
 copyright = "2026, CCPBioSim"
